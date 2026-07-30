@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NRO Verification Tool v2</title>
+    <meta name="description" content="Công cụ quản lý tài khoản, proxy và xác minh tự động NRO với Solverify captcha solver">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+
+        <!-- ── Header ── -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">🐉</div>
+                <div class="brand-title">
+                    <h1>NRO Verification Tool</h1>
+                    <p>Quản lý tài khoản • Proxy • Solverify Auto</p>
+                </div>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-pill">Tổng: <strong id="statTotal">0</strong></div>
+                <div class="stat-pill stat-pending">Chờ: <strong id="statPending">0</strong></div>
+                <div class="stat-pill stat-running">Chạy: <strong id="statRunning">0</strong></div>
+                <div class="stat-pill stat-manual">Thủ công: <strong id="statManual">0</strong></div>
+                <div class="stat-pill stat-success">✓ <strong id="statSuccess">0</strong></div>
+                <div class="stat-pill stat-failed">✗ <strong id="statFailed">0</strong></div>
+            </div>
+        </header>
+
+        <!-- ── Tab Navigation ── -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="tab-accounts">📥 Tài khoản</button>
+            <button class="tab-btn" data-tab="tab-settings">⚙️ Cài đặt</button>
+        </nav>
+
+        <!-- ══ Tab: Tài khoản ══ -->
+        <div id="tab-accounts" class="tab-content active">
+            <div class="panel-grid">
+                <!-- Import accounts -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">📥 Thêm tài khoản</div>
+                        <span class="hint">Định dạng: <code>user|pass|server</code> hoặc <code>user|pass|server|proxy</code></span>
+                    </div>
+                    <div class="form-group">
+                        <textarea id="importTextarea" rows="8" placeholder="02266317540|matkhau123|6&#10;02266317541|matkhau456|6|http://user:pass@ip:port&#10;..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <button id="btnImport" class="btn btn-primary">📥 Nhập danh sách</button>
+                        <button id="btnClear" class="btn btn-danger">🗑 Xóa tất cả</button>
+                    </div>
+                </div>
+
+                <!-- Auto Run với Range & Concurrency -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">⚡ Chạy tự động</div>
+                        <span class="hint">Chọn khoảng STT và số luồng</span>
+                    </div>
+                    <div class="run-range-grid">
+                        <div class="form-group">
+                            <label>Từ STT</label>
+                            <input type="number" id="runFrom" value="1" min="1" class="input-sm">
+                        </div>
+                        <div class="form-group">
+                            <label>Đến STT</label>
+                            <input type="number" id="runTo" value="999" min="1" class="input-sm">
+                        </div>
+                        <div class="form-group">
+                            <label>Số luồng</label>
+                            <input type="number" id="runConcurrency" value="1" min="1" max="20" class="input-sm">
+                        </div>
+                        <div class="form-group">
+                            <label>Delay (ms)</label>
+                            <input type="number" id="runDelay" value="500" min="0" class="input-sm">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <button id="btnRunRange" class="btn btn-success">▶ Chạy khoảng</button>
+                        <button id="btnRunAll" class="btn btn-warning">⚡ Chạy tất cả</button>
+                    </div>
+                    <div id="runStatus" class="run-status hidden"></div>
+                </div>
+            </div>
+
+            <!-- Table toolbar -->
+            <div class="table-toolbar">
+                <input type="text" id="searchInput" placeholder="🔍 Tìm theo username..." class="search-input">
+                <div class="export-btns">
+                    <button id="btnExportExcel" class="btn btn-sm">📊 Excel</button>
+                    <button id="btnExportTxt" class="btn btn-sm">📝 TXT</button>
+                    <button id="btnExportOtp" class="btn btn-sm">✅ OTP only</button>
+                </div>
+            </div>
+
+            <!-- Accounts Table -->
+            <div class="table-wrap">
+                <table id="accountsTable">
+                    <thead>
+                        <tr>
+                            <th class="col-stt">#</th>
+                            <th class="col-user">Tài khoản</th>
+                            <th class="col-sv">SV</th>
+                            <th class="col-proxy">Proxy</th>
+                            <th class="col-status">Trạng thái</th>
+                            <th class="col-otp">OTP</th>
+                            <th class="col-msg">Thông tin</th>
+                            <th class="col-time">Thời gian</th>
+                            <th class="col-act">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="accountsTbody">
+                        <tr><td colspan="9" class="empty-msg">Chưa có tài khoản nào. Hãy nhập danh sách ở trên.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ══ Tab: Cài đặt ══ -->
+        <div id="tab-settings" class="tab-content">
+            <!-- Option selector -->
+            <div class="settings-option-row">
+                <button class="opt-btn active" data-opt="opt-proxy">🌐 Proxy</button>
+                <button class="opt-btn" data-opt="opt-solverify">🔑 Solverify API</button>
+            </div>
+
+            <!-- Proxy Panel -->
+            <div id="opt-proxy" class="opt-panel active">
+                <div class="panel-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">🌐 Quản lý Proxy</div>
+                            <span class="hint">Gán theo thứ tự round-robin</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Danh sách Proxy (1 dòng 1 proxy)</label>
+                            <textarea id="proxyTextarea" rows="8" placeholder="http://user:pass@ip:port&#10;ip:port&#10;ip:port:user:pass&#10;..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Chế độ nhập</label>
+                            <div class="radio-row">
+                                <label class="radio-label"><input type="radio" name="proxyMode" value="replace" checked> Thay thế</label>
+                                <label class="radio-label"><input type="radio" name="proxyMode" value="append"> Thêm vào</label>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <button id="btnProxyImport" class="btn btn-primary">💾 Lưu Proxy</button>
+                            <button id="btnProxyAssign" class="btn btn-warning">🔄 Gán lại</button>
+                            <button id="btnProxyClear" class="btn btn-danger">🗑 Xóa proxy</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">📋 Proxy đã lưu</div>
+                        </div>
+                        <div id="proxyListWrap" class="proxy-list-wrap">
+                            <div class="empty-msg">Chưa có proxy nào.</div>
+                        </div>
+                        <div class="proxy-count" id="proxyCount">0 proxy</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Solverify Panel -->
+            <div id="opt-solverify" class="opt-panel">
+                <div class="panel-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">🔑 Solverify API</div>
+                            <span class="hint">Dùng để tự động giải captcha ảnh</span>
+                        </div>
+                        <div class="form-group">
+                            <label>API Host</label>
+                            <input type="text" id="solverifyHost" value="https://solver.solverify.net" placeholder="https://solver.solverify.net" class="input-full">
+                        </div>
+                        <div class="form-group">
+                            <label>API Key (clientKey)</label>
+                            <input type="password" id="solverifyKey" placeholder="Nhập clientKey từ dashboard Solverify..." class="input-full">
+                        </div>
+                        <div class="form-row">
+                            <button id="btnSolverifySave" class="btn btn-primary">💾 Lưu cấu hình</button>
+                            <button id="btnSolverifyTest" class="btn btn-warning">🧪 Test kết nối</button>
+                        </div>
+                        <div id="solverifyStatus" class="solver-status hidden"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">📘 API Flow</div>
+                        </div>
+                        <div class="api-info">
+                            <div class="api-step">
+                                <span class="step-num">1</span>
+                                <div>
+                                    <strong>POST /createTask</strong><br>
+                                    <code>{ clientKey, task: { type: "ocr", base64: "..." } }</code>
+                                </div>
+                            </div>
+                            <div class="api-step">
+                                <span class="step-num">2</span>
+                                <div>
+                                    <strong>Response → taskId</strong><br>
+                                    <code>{ errorId: 0, taskId: "UUID" }</code>
+                                </div>
+                            </div>
+                            <div class="api-step">
+                                <span class="step-num">3</span>
+                                <div>
+                                    <strong>POST /getTaskResult</strong><br>
+                                    <code>{ errorId: 0, status: "completed", solution: { value: "abc123" } }</code>
+                                </div>
+                            </div>
+                            <div class="api-note">
+                                Base URL: <code>https://solver.solverify.net</code><br>
+                                Docs: <a href="https://solverify.net/docs/ocr" target="_blank">solverify.net/docs/ocr</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Logs ── -->
+        <div class="card log-card">
+            <div class="card-header">
+                <div class="card-title">📋 Nhật ký hoạt động</div>
+                <button id="btnClearLogs" class="btn btn-sm">🗑 Xóa log</button>
+            </div>
+            <div id="logContainer" class="log-container"></div>
+        </div>
+
+    </div><!-- /container -->
+
+    <!-- Modal OTP -->
+    <div id="otpModal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">Nhập mã OTP thủ công</h3>
+                <button id="modalClose" class="modal-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <p id="modalDesc">Mở trình duyệt và nhập mã xác nhận:</p>
+                <input type="text" id="otpInput" placeholder="Nhập mã OTP..." class="input-full" maxlength="64">
+            </div>
+            <div class="modal-footer">
+                <button id="modalSuccess" class="btn btn-success">✓ Đã lấy được OTP</button>
+                <button id="modalFailed" class="btn btn-danger">✗ Không lấy được</button>
+                <button id="modalCancel" class="btn btn-ghost">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

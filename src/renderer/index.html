@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Tool XT Desktop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-mark">XT</div>
+                <div>
+                    <strong>Tool XT</strong>
+                    <span>Desktop v3.2.7</span>
+                </div>
+            </div>
+
+            <nav class="nav-list" aria-label="Điều hướng">
+                <button class="nav-item active" data-page="accounts">
+                    <span class="nav-icon">◫</span>
+                    Tài khoản
+                    <span id="navAccountCount" class="nav-count">0</span>
+                </button>
+                <button class="nav-item" data-page="proxies">
+                    <span class="nav-icon">◎</span>
+                    Proxy
+                    <span id="navProxyCount" class="nav-count">0</span>
+                </button>
+                <button class="nav-item" data-page="solverify">
+                    <span class="nav-icon">⌁</span>
+                    Solverify
+                </button>
+            </nav>
+
+            <div class="sidebar-foot">
+                <div class="security-state" id="securityState">
+                    <span class="dot"></span>
+                    Đang kiểm tra bảo mật
+                </div>
+                <p>Dữ liệu nhạy cảm chỉ nằm trong main process.</p>
+            </div>
+        </aside>
+
+        <main class="workspace">
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">NRO ACCOUNT WORKSPACE</p>
+                    <h1 id="pageTitle">Quản lý tài khoản</h1>
+                </div>
+                <div class="top-actions">
+                    <div id="jobChip" class="job-chip idle">
+                        <span class="pulse"></span>
+                        <span id="jobText">Sẵn sàng</span>
+                    </div>
+                    <button id="btnCancelRun" class="btn danger hidden">Dừng tác vụ</button>
+                </div>
+            </header>
+
+            <div id="securityBanner" class="banner danger hidden">
+                Windows Secure Storage chưa sẵn sàng. Ứng dụng sẽ không lưu mật khẩu ở dạng văn bản thường.
+            </div>
+
+            <section id="apiDiagnosticPanel" class="api-diagnostic-panel hidden" aria-live="polite">
+                <div class="api-diagnostic-head">
+                    <div>
+                        <span class="section-kicker">CHẨN ĐOÁN API</span>
+                        <strong>Tiến trình đăng nhập tự động</strong>
+                    </div>
+                    <div class="button-row">
+                        <span id="apiDiagnosticBadge" class="api-diagnostic-badge">Chưa chạy</span>
+                        <button id="btnCopyApiDiagnostic" class="btn ghost">Sao chép báo lỗi</button>
+                        <button id="btnClearApiDiagnostic" class="text-btn">Xóa</button>
+                    </div>
+                </div>
+                <div id="apiDiagnosticList" class="api-diagnostic-list"></div>
+                <p class="api-diagnostic-note">
+                    Báo cáo không chứa mật khẩu, API key, cookie hoặc token Turnstile.
+                </p>
+            </section>
+
+            <section class="stats-grid" aria-label="Thống kê tài khoản">
+                <article class="stat-card">
+                    <span>Tổng</span><strong id="statTotal">0</strong>
+                </article>
+                <article class="stat-card pending">
+                    <span>Chờ</span><strong id="statPending">0</strong>
+                </article>
+                <article class="stat-card running">
+                    <span>Đang chạy</span><strong id="statRunning">0</strong>
+                </article>
+                <article class="stat-card success">
+                    <span>Thành công</span><strong id="statSuccess">0</strong>
+                </article>
+                <article class="stat-card no-otp">
+                    <span>Không OTP</span><strong id="statNoOtp">0</strong>
+                </article>
+                <article class="stat-card failed">
+                    <span>Thất bại</span><strong id="statFailed">0</strong>
+                </article>
+            </section>
+
+            <section id="page-accounts" class="page active">
+                <div class="two-column">
+                    <article class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <span class="section-kicker">DANH SÁCH</span>
+                                <h2>Nhập tài khoản</h2>
+                            </div>
+                            <span class="muted">Mỗi dòng một tài khoản</span>
+                        </div>
+                        <textarea id="accountInput" class="code-input" rows="7" spellcheck="false" placeholder="user|password|server&#10;user|password|server|http://user:pass@1.2.3.4:8080&#10;user|server"></textarea>
+                        <div class="hint-row">
+                            <span>Proxy riêng phải ghi rõ URL nếu có.</span>
+                            <div class="button-row">
+                                <button id="btnImportAccounts" class="btn primary mutation">Nhập danh sách</button>
+                                <button id="btnResetAccounts" class="btn ghost mutation">Reset dữ liệu</button>
+                                <button id="btnClearAccounts" class="btn ghost mutation">Xóa tất cả</button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <span class="section-kicker">AUTOMATION</span>
+                                <h2>Chạy tự động hỗ trợ</h2>
+                            </div>
+                            <span class="muted">1 cửa sổ · chạy tuần tự</span>
+                        </div>
+                        <div class="run-grid">
+                            <label>Từ STT<input id="runFrom" type="number" min="1" value="1"></label>
+                            <label>Đến STT<input id="runTo" type="number" min="1" value="999"></label>
+                            <label>Số cửa sổ<input id="runConcurrency" type="number" min="1" max="1" value="1" disabled></label>
+                            <label>Delay (ms)<input id="runDelay" type="number" min="0" max="60000" value="500"></label>
+                        </div>
+                        <div class="run-actions">
+                            <button id="btnRunRange" class="btn primary run-action">Chạy khoảng</button>
+                            <button id="btnRunAll" class="btn accent run-action">Chạy tất cả</button>
+                        </div>
+                        <p class="panel-note">App tự điền thông tin và tự nhận kết quả/OTP. Bạn hoàn thành Turnstile rồi bấm đăng nhập; app sẽ tự chuyển sang tài khoản tiếp theo.</p>
+                    </article>
+                </div>
+
+                <article class="panel table-panel">
+                    <div class="table-toolbar">
+                        <div>
+                            <span class="section-kicker">KẾT QUẢ</span>
+                            <h2>Danh sách tài khoản</h2>
+                        </div>
+                        <div class="toolbar-actions">
+                            <input id="searchAccount" class="search" type="search" placeholder="Tìm username...">
+                            <button id="btnExportExcel" class="btn ghost">Excel</button>
+                            <button id="btnExportTxt" class="btn ghost">TXT</button>
+                            <button id="btnExportOtp" class="btn ghost">OTP only</button>
+                            <button id="btnExportSms" class="btn ghost">SMS only</button>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Tài khoản</th>
+                                    <th>SV</th>
+                                    <th>Proxy</th>
+                                    <th>Trạng thái</th>
+                                    <th>OTP</th>
+                                    <th>Cú pháp SMS</th>
+                                    <th>Thông tin</th>
+                                    <th>Thời gian</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="accountRows"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+
+            <section id="page-proxies" class="page">
+                <div class="two-column proxy-layout">
+                    <article class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <span class="section-kicker">KẾT NỐI</span>
+                                <h2>Nhập proxy</h2>
+                            </div>
+                        </div>
+                        <div class="select-grid">
+                            <label>Giao thức
+                                <select id="proxyProtocol">
+                                    <option value="http">HTTP</option>
+                                    <option value="socks5">SOCKS5</option>
+                                </select>
+                            </label>
+                            <label>Loại địa chỉ
+                                <select id="proxyIpVersion">
+                                    <option value="ipv4">IPv4</option>
+                                    <option value="ipv6">IPv6</option>
+                                </select>
+                            </label>
+                            <label>Chế độ nhập
+                                <select id="proxyMode">
+                                    <option value="replace">Thay thế</option>
+                                    <option value="append">Thêm vào</option>
+                                </select>
+                            </label>
+                        </div>
+                        <textarea id="proxyInput" class="code-input" rows="10" spellcheck="false" placeholder="1.2.3.4:8080&#10;1.2.3.4:8080:user:pass"></textarea>
+                        <div id="proxyFormatHint" class="format-hint"></div>
+                        <div class="button-row end">
+                            <button id="btnImportProxies" class="btn primary mutation">Lưu proxy</button>
+                            <button id="btnAssignProxies" class="btn ghost mutation">Gán lại</button>
+                            <button id="btnClearProxies" class="btn danger mutation">Xóa proxy</button>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <span class="section-kicker">ĐÃ LƯU</span>
+                                <h2>Proxy hoạt động</h2>
+                            </div>
+                            <span id="proxyCount" class="count-badge">0 proxy</span>
+                        </div>
+                        <div id="proxyList" class="proxy-list"></div>
+                    </article>
+                </div>
+            </section>
+
+            <section id="page-solverify" class="page">
+                <div class="settings-layout">
+                    <article class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <span class="section-kicker">CAPTCHA OCR</span>
+                                <h2>Solverify · CAPTCHA ảnh</h2>
+                            </div>
+                            <span id="solverStatusBadge" class="status-dot-label">Chưa cấu hình</span>
+                        </div>
+                        <label class="field-label">API endpoint
+                            <input id="solverHost" type="text" value="https://solver.solverify.net" readonly>
+                        </label>
+                        <label class="field-label">API Key mới
+                            <input id="solverKey" type="password" autocomplete="off" placeholder="Dán API key mới...">
+                        </label>
+                        <div class="button-row">
+                            <button id="btnSaveSolver" class="btn primary mutation">Lưu API key</button>
+                            <button id="btnTestSolver" class="btn accent">Kiểm tra số dư</button>
+                            <button id="btnClearSolver" class="btn ghost mutation">Xóa API key</button>
+                        </div>
+                        <label class="toggle-row">
+                            <input id="solverAutoLogin" class="mutation" type="checkbox">
+                            <span>
+                                <strong>Đăng nhập API tự động</strong>
+                                <small>Gửi đúng form POST NRO với ts/keyLog động và token Turnstile. Nếu API thất bại, app tự chuyển sang cửa sổ trình duyệt.</small>
+                            </span>
+                        </label>
+                        <div id="solverResult" class="result-box hidden"></div>
+                        <p class="panel-note">Nếu bật chế độ HTTP, app vẫn chỉ hoàn tất khi lấy được đầy đủ cú pháp SMS; nếu thiếu SMS hoặc token bị từ chối, app tự chuyển sang cửa sổ trình duyệt.</p>
+                    </article>
+
+                    <article class="panel info-panel">
+                        <span class="section-kicker">BẢO MẬT</span>
+                        <h2>Cách dữ liệu được giữ</h2>
+                        <ul class="feature-list">
+                            <li>API key, mật khẩu tài khoản và mật khẩu proxy không gửi sang renderer.</li>
+                            <li>State được mã hóa bằng Windows DPAPI thông qua Electron Safe Storage.</li>
+                            <li>Endpoint Solverify được cố định để tránh gửi API key nhầm domain.</li>
+                            <li>File xuất không chứa mật khẩu tài khoản hoặc mật khẩu proxy.</li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="log-panel">
+                <div class="log-head">
+                    <div>
+                        <span class="section-kicker">NHẬT KÝ</span>
+                        <strong>Hoạt động gần đây</strong>
+                    </div>
+                    <button id="btnClearLogs" class="text-btn">Xóa log</button>
+                </div>
+                <div id="logList" class="log-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="manualModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div class="modal-head">
+                <div>
+                    <span class="section-kicker">NHẬP THỦ CÔNG</span>
+                    <h2 id="manualTitle">Lưu OTP</h2>
+                </div>
+                <button id="btnCloseModal" class="icon-btn" aria-label="Đóng">×</button>
+            </div>
+            <p id="manualDescription" class="modal-copy"></p>
+            <label class="field-label">Mã OTP
+                <input id="manualOtp" type="text" maxlength="64" autocomplete="off" placeholder="Nhập OTP...">
+            </label>
+            <label class="field-label">Ghi chú
+                <input id="manualNote" type="text" maxlength="200" placeholder="Không bắt buộc">
+            </label>
+            <div class="modal-actions">
+                <button id="btnManualSuccess" class="btn primary">Lưu thành công</button>
+                <button id="btnManualNoOtp" class="btn ghost">Đăng nhập được, không OTP</button>
+                <button id="btnManualFailed" class="btn danger">Thất bại</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+    <script src="app.js"></script>
+</body>
+</html>

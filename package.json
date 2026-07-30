@@ -1,0 +1,56 @@
+{
+  "name": "tool-xt-desktop",
+  "version": "3.2.7",
+  "description": "Ứng dụng desktop quản lý tài khoản NRO, proxy IPv4/IPv6 và Solverify",
+  "main": "src/main/main.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test",
+    "check": "node scripts/check.js",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "dependencies": {
+    "agent-base": "7.1.4",
+    "axios": "1.19.0",
+    "axios-cookiejar-support": "^5.0.5",
+    "cheerio": "1.2.0",
+    "http-proxy-agent": "7.0.2",
+    "https-proxy-agent": "7.0.6",
+    "socks": "2.8.9",
+    "tough-cookie": "^4.1.4",
+    "write-excel-file": "4.1.1"
+  },
+  "devDependencies": {
+    "electron": "43.2.0",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "vn.toolxt.desktop",
+    "productName": "Tool XT Desktop",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "engines": {
+    "node": ">=20.18"
+  }
+}
